@@ -1,8 +1,8 @@
 "use client";
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
 import type { Ticket } from "./lib/supabase";
-import { Button, Group, TextInput, Modal, Textarea, Divider, Stack, Text, Badge, Menu, useComputedColorScheme, useMantineColorScheme } from "@mantine/core";
+import { Button, Group, TextInput, Modal, Textarea, Divider, Stack, Text, Badge, Menu, useMantineColorScheme } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 export default function Home() {
 
@@ -23,12 +23,7 @@ export default function Home() {
   const [deletingTicket, setDeletingTicket] = useState <Ticket | null>(null);
 
   const { setColorScheme } = useMantineColorScheme();
-  const computedColorScheme = useComputedColorScheme("light", { getInitialValueInEffect: true });
-  
-  // Switches between light and dark mode.
-  const toggleColorScheme = () => {
-    setColorScheme(computedColorScheme === "dark" ? "light" : "dark");
-  };
+
 
 
   // Fetches all tickets from Supabase, ordered by newest first.
@@ -188,8 +183,22 @@ export default function Home() {
     <>
     <main className="relative mx-auto w-full max-w-5xl px-6 py-8">
       <div className="absolute right-6 top-8">
-        <Button variant="default" size="sm" onClick={toggleColorScheme}>
-          {computedColorScheme === "dark" ? "Light mode" : "Dark mode"}
+        <Button
+          variant="default"
+          size="sm"
+          lightHidden
+          onClick={() => setColorScheme("light")}
+        >
+          Light mode
+        </Button>
+
+        <Button
+          variant="default"
+          size="sm"
+          darkHidden
+          onClick={() => setColorScheme("dark")}
+        >
+          Dark mode
         </Button>
       </div>
     <h1 className="mb-8 text-center">NorthSide Support Tickets </h1>
@@ -379,7 +388,7 @@ export default function Home() {
             {deletingTicket?.title}
           </Text>
 
-          <Group justify="felx-end">
+          <Group justify="flex-end">
             <Button
               variant="default"
               onClick={() => setDeletingTicket(null)}

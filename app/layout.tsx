@@ -5,7 +5,9 @@ import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
 import "./globals.css";
 
-import {ColorSchemeScript, MantineProvider, mantineHtmlProps,} from "@mantine/core";
+import {MantineProvider, mantineHtmlProps,} from "@mantine/core";
+
+import MantineColorSchemeScript from "./mantineColorSchemeScript";
 
 import { Notifications } from "@mantine/notifications";
 
@@ -31,10 +33,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       {...mantineHtmlProps}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-    <head>
-    <ColorSchemeScript defaultColorScheme="auto" />
-    </head>
-      <body className="min-h-full flex flex-col"><MantineProvider defaultColorScheme="auto"><Notifications/>{children}</MantineProvider></body>
+      <body className="min-h-full flex flex-col">
+        <MantineColorSchemeScript />
+
+        <MantineProvider defaultColorScheme="auto">
+          <Notifications />
+          {children}
+        </MantineProvider>
+      </body>
     </html>
   );
 }
