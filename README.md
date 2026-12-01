@@ -4,7 +4,9 @@
 
 NorthSide Support Tickets is a web application developed for Northside Training Centre to help staff manage IT support requests.
 
-The application allows staff to create, view, edit, delete and search support tickets. It also includes Light/Dark Mode and notifications to improve the user experience.
+The application allows staff to create, view, edit, delete and search support tickets. Staff can also update ticket statuses to Open, In Progress or Resolved, filter tickets by status and identify them using different coloured badges.
+
+The application also includes Light/Dark Mode, notifications and loading indicators to improve the user experience and prevent duplicate submissions.
 
 The application uses Next.js, Mantine and Supabase.
 
@@ -80,13 +82,13 @@ To set up the database:
 | status | text | Default: `open` |
 | staff_name | varchar | Required |
 
-6. Configure the required fields and maximum character lengths to match the project's database rules.
+6. Configure the required fields as NOT NULL.
 7. Apply the following SQL constraint to restrict the allowed status values:
 
    ```sql
    ALTER TABLE public.tickets
    ADD CONSTRAINT tickets_status_check
-   CHECK (status IN ('open'));
+   CHECK (status IN ('open', 'in progress', 'resolved'));
    ```
 
 8. Copy the Supabase project URL and anon key into the `.env.local` file.

@@ -1,13 +1,14 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import type { Ticket } from "./lib/supabase";
-import { Button, Group, TextInput, Modal, Textarea, Divider, Stack, Text, Badge, Menu, useMantineColorScheme } from "@mantine/core";
+import { Button, Group, TextInput, Modal, Textarea, Divider, Stack, Text, Badge, Menu, useMantineColorScheme, Select } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 export default function Home() {
 
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [searchTerm, setSearchTerm] = useState("")
+  const [statusFilter, setStatusFilter] = useState("all");
   const [createModalOpened, setCreateModalOpened] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -18,11 +19,25 @@ export default function Home() {
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editStaffName, setEditStaffName] = useState("");
+  const [editStatus, setEditStatus] = useState("open");
 
+  const isSubmittingRef = useRef(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  const isUpdatingRef = useRef(false);
+  const [isUpdating, setIsUpdating] = useState(false);
 
+  const isDeletingRef = useRef(false);
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  
   const [deletingTicket, setDeletingTicket] = useState <Ticket | null>(null);
 
   const { setColorScheme } = useMantineColorScheme();
+
+ 
+
+  
 
 
 
@@ -52,77 +67,104 @@ export default function Home() {
   // Creates a new ticket and saves it to Supabase.
   const handleCreateTicket = async(event: React.FormEvent) => {
 
-    event.preventDefault();
+  event.preventDefault();
+
+  if (isSubmittingRef.current) {
+    return;
+  }
+
+  isSubmittingRef.current = true;
+  setIsSubmitting(true);
+
+  try {
     const { error } = await supabase
       .from("tickets")
       .insert({
         title: title,
-        description: description, 
+        description: description,
         staff_name: staffName
-      })
-    
-      if(error){
-        notifications.show({
-
-          title: "Error",
-          message: error.message,
-          color: "red",
-
-        });
-
-        console.log(error.message);
-        return;
-      }
-      await loadTickets();
-
-      notifications.show({
-        title: "Success",
-        message: "Ticket created successfully!",
-        color: "green",
       });
 
-      setTitle("");
-      setDescription("");
-      setStaffName("");
-      setCreateModalOpened(false);
-  };
-
-  
-
-  const filteredTickets = tickets.filter((ticket) =>
-    ticket.title.toLowerCase().includes(searchTerm.toLowerCase())||
-    ticket.description.toLowerCase().includes(searchTerm.toLowerCase())||
-    ticket.staff_name.toLowerCase().includes(searchTerm.toLowerCase())
-  
-  );
-
-  // Updates the selected ticket in Supabase.
-  const handleUpdateTicket = async (event: React.FormEvent) => {
-    event.preventDefault();
-
-    if(!editingTicket){
-      return;
-    }
-
-    const { error } = await supabase
-      .from("tickets")
-      .update({
-        title: editTitle,
-        description: editDescription,
-        staff_name: editStaffName
-
-      })
-
-      .eq("id", editingTicket.id)
-
-    if (error){
+    if (error) {
       notifications.show({
         title: "Error",
         message: error.message,
         color: "red",
       });
 
-      console.log(error.message)
+      console.log(error.message);
+      return;
+    }
+
+    await loadTickets();
+
+    notifications.show({
+      title: "Success",
+      message: "Ticket created successfully!",
+      color: "green",
+    });
+
+    setTitle("");
+    setDescription("");
+    setStaffName("");
+    setCreateModalOpened(false);
+
+  } finally {
+    isSubmittingRef.current = false;
+    setIsSubmitting(false);
+  }
+
+  };
+
+  
+
+  const filteredTickets = tickets.filter((ticket) =>{
+    const matchesSearch = 
+      ticket.title.toLowerCase().includes(searchTerm.toLowerCase())||
+      ticket.description.toLowerCase().includes(searchTerm.toLowerCase())||
+      ticket.staff_name.toLowerCase().includes(searchTerm.toLowerCase())
+    
+
+    const matchesStatus = 
+
+      statusFilter === "all" || ticket.status === statusFilter;
+
+    
+    return matchesSearch && matchesStatus;
+
+    
+  });
+
+  // Updates the selected ticket in Supabase.
+const handleUpdateTicket = async (event: React.FormEvent) => {
+  event.preventDefault();
+
+  if (!editingTicket || isUpdatingRef.current) {
+    return;
+  }
+
+  isUpdatingRef.current = true;
+  setIsUpdating(true);
+
+  try {
+    const { error } = await supabase
+      .from("tickets")
+      .update({
+        title: editTitle,
+        description: editDescription,
+        staff_name: editStaffName,
+        status: editStatus
+      })
+      .eq("id", editingTicket.id);
+
+    if (error) {
+      notifications.show({
+        title: "Error",
+        message: error.message,
+        color: "red",
+      });
+
+      console.log(error.message);
       return;
     }
 
@@ -132,38 +174,42 @@ export default function Home() {
       title: "Success",
       message: "Ticket updated successfully!",
       color: "green",
-
     });
 
     setEditingTicket(null);
+
+  } finally {
+    isUpdatingRef.current = false;
+    setIsUpdating(false);
+    }
   
   }
 
   // Deletes the selected ticket from Supabase.
-  const handleDeleteTicekt = async () => {
+const handleDeleteTicekt = async () => {
+  if (!deletingTicket || isDeletingRef.current) {
+    return;
+  }
 
-    if(!deletingTicket){
-      return;
-    }
+  isDeletingRef.current = true;
+  setIsDeleting(true);
 
+  try {
     const { error } = await supabase
       .from("tickets")
       .delete()
       .eq("id", deletingTicket.id);
-
 
     if (error) {
       notifications.show({
         title: "Error",
         message: error.message,
         color: "red",
-
       });
 
       console.log(error.message);
       return;
     }
-
 
     await loadTickets();
 
@@ -171,10 +217,14 @@ export default function Home() {
       title: "Success",
       message: "Ticket deleted successfully!",
       color: "green",
-
-    });  
+    });
 
     setDeletingTicket(null);
+
+    }finally {
+    isDeletingRef.current = false;
+    setIsDeleting(false);
+    }
 
   }
 
@@ -213,6 +263,18 @@ export default function Home() {
           onChange={(event) => setSearchTerm(event.currentTarget.value)}
         />
 
+        <Select
+          placeholder="Filter by status"
+          data={[
+            { value: "all", label: "All Tickets" },
+            { value: "open", label: "Open" },
+            { value: "in progress", label: "In Progress" },
+            { value: "resolved", label: "Resolved" },
+          ]}
+          value={statusFilter}
+          onChange={(value) => setStatusFilter(value ?? "all")}
+        />
+
         <Button onClick={() => setCreateModalOpened(true)}>Create Ticket</Button>
         <Modal
           opened={createModalOpened}
@@ -244,18 +306,22 @@ export default function Home() {
             onChange={(event) => setDescription(event.currentTarget.value)}
             required
           />
-        
-            <Group justify="flex-end" mt="md">
-              <Button 
+
+          <Group justify="flex-end" mt="md">
+            <Button 
               type="button"
               variant="default" 
               onClick={() => setCreateModalOpened(false)}
+            >
+            Cancel
+            </Button>
+
+
+            <Button 
+                type="submit"
+                loading={isSubmitting}
+                disabled={isSubmitting}
               >
-                Cancel
-              </Button>
-
-
-              <Button type="submit">
                 Submit
             </Button>
 
@@ -299,7 +365,12 @@ export default function Home() {
 
           <div>
             <Text size="sm" c="dimmed" fw={600}>Status</Text>
-            <Badge color="green" variant="light">
+            <Badge
+              color={
+                selectedTicket.status === "open" ? "blue" : selectedTicket.status === "in progress" ? "orange": "green"
+              }
+              variant="light"
+            >
               {selectedTicket.status}
             </Badge>
           </div>
@@ -350,6 +421,19 @@ export default function Home() {
         
           />
 
+          <Select
+            label="Ticket Status:"
+            placeholder="Select ticket status"
+            data={[
+              { value: "open", label: "Open" },
+              { value: "in progress", label: "In Progress" },
+              { value: "resolved", label: "Resolved" },
+            ]}
+            value={editStatus}
+            onChange={(value) => setEditStatus(value ?? "")}
+            required
+          />
+
           <Group justify="flex-end" mt="md">
             <Button
               type="button"
@@ -361,7 +445,11 @@ export default function Home() {
               Cancel
             </Button>
 
-            <Button type = "submit">
+            <Button 
+                loading={isUpdating}
+                disabled={isUpdating}
+                type = "submit"
+              >
               Save Changes
             </Button>
 
@@ -397,9 +485,11 @@ export default function Home() {
             </Button>
 
             <Button
-              color="red"
-              onClick={handleDeleteTicekt}
-            >
+                color="red"
+                loading={isDeleting}
+                disabled={isDeleting}
+                onClick={handleDeleteTicekt}
+              >
               Delete
             </Button>
 
@@ -416,7 +506,7 @@ export default function Home() {
           <li 
               key={ticket.id}
               onClick={() => setSelectedTicket(ticket)}
-              className=" relative mx-auto mb-4 w-full max-w-xl rounded-lg border p-4 text-center shadow-sm"
+              className="ticket-card relative mx-auto mb-4 w-full max-w-xl cursor-pointer rounded-lg border p-4 text-center shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl"
             >
             <div className="absolute right-4 top-1/2 z-10 -translate-y-1/2">
               <Menu shadow="md" width={160} position="bottom-end">
@@ -438,8 +528,10 @@ export default function Home() {
 
                       setEditTitle(ticket.title);
                       setEditDescription(ticket.description);
-                      setEditStaffName(ticket.staff_name)
+                      setEditStaffName(ticket.staff_name);
+                      setEditStatus(ticket.status);
                       setEditingTicket(ticket);
+                      
                       
                     }}>
 
@@ -468,9 +560,20 @@ export default function Home() {
               Created by: {ticket.staff_name}
             </p>
           
-            <p className=" mt-3 text-left opacity-70">
-              Status: {ticket.status}
-            </p>
+            <div className=" mt-3 text-left">
+              <Badge
+                color={
+                  ticket.status === "open"
+                    ? "blue"
+                    : ticket.status === "in progress"
+                      ? "orange"
+                      : "green"
+                }
+                variant="light"
+              >
+                {ticket.status}
+              </Badge>
+            </div>
           </li>
         ))}
 

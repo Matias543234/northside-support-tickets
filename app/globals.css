@@ -22,3 +22,11 @@ body {
   color: var(--mantine-color-text);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+:root[data-mantine-color-scheme="light"] .ticket-card {
+  border-color: #e5e7eb;
+}
+
+:root[data-mantine-color-scheme="dark"] .ticket-card {
+  border-color: #30343b;
+}
