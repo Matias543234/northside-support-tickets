@@ -28,5 +28,5 @@ body {
 }
 
 :root[data-mantine-color-scheme="dark"] .ticket-card {
-  border-color: #30343b;
+  border-color: #4b5563
 }
